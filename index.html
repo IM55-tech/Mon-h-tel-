@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light">
+<title>Mon Hotel - Gestion Hôtelière</title>
+<meta name="claude:search" content="Application de gestion hôtelière en français : places libres, occupées ou en ménage, locations avec temps restant, prolongations, signalements d’incidents, historique des mouvements et revenus en FCFA. Un onglet Paramètres permet d’activer un code PIN et de définir les logements (nom et identifiant automatique modifiable). Thème bleu marine et orange.">
+<link rel="icon" type="image/svg+xml" href="logo.svg">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<meta name="theme-color" content="#0f172a">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Mon Hotel">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header>
+  <div class="hr">
+    <div class="brand">
+      <div class="logo"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#0f172a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 10.5 12 3.5l8.5 7V21h-17z"/><path d="M9 21v-8M15 21v-8M9 17h6"/></svg></div>
+      <h1>Mon <span>Hotel</span></h1>
+    </div>
+    <select class="cur" id="cur" aria-label="Devise"><option value="FCFA">FCFA (XAF)</option><option value="€">Euro (€)</option><option value="$">Dollar ($)</option></select>
+    <button class="louer" id="hLouer"><span data-i="key"></span>Louer</button>
+  </div>
+  <nav class="tabs">
+    <button class="tab on" data-t="places"><span data-i="grid"></span>Places &amp; Mouvements <span class="cnt" id="nPl">0</span></button>
+    <button class="tab" data-t="inc"><span data-i="alert"></span>Signalements <span class="cnt red" id="nInc">0</span></button>
+    <button class="tab" data-t="hist"><span data-i="hist"></span>Historique</button>
+    <button class="tab" data-t="set"><span data-i="gear"></span>Paramètres</button>
+  </nav>
+</header>
+
+<main>
+  <div id="kp"></div>
+
+  <section id="t-places">
+    <div class="card">
+      <div class="chips" id="chips">
+        <button data-f="all" class="on">Toutes</button><button data-f="free">🟢 Libres</button><button data-f="occ">🔵 Occupées</button><button data-f="soon">🟠 Finit bientôt</button><button data-f="clean">🟣 Ménage / Maint.</button>
+      </div>
+      <select class="in" id="fType"></select>
+      <div class="sw-in"><span data-i="search"></span><input class="in" id="fSearch" placeholder="N°, nom, client..."></div>
+    </div>
+    <div class="grid" id="grid"></div>
+  </section>
+
+  <section id="t-inc" hidden>
+    <div class="card">
+      <h2>Signalements &amp; Incidents Techniques</h2>
+      <p>Suivi des pannes, besoins de ménage urgent ou équipements manquants par place.</p>
+      <button class="red" id="bInc"><span data-i="plusc"></span>Nouveau Signalement</button>
+    </div>
+    <div id="incList"></div>
+  </section>
+
+  <section id="t-hist" hidden>
+    <div class="card">
+      <h2>Historique des mouvements</h2>
+      <p>Locations, prolongations et libérations de places.</p>
+      <button class="bt" id="bClr"><span data-i="trash"></span>Vider l’historique</button>
+    </div>
+    <div id="histList"></div>
+  </section>
+
+  <section id="t-set" hidden>
+    <div class="card">
+      <div class="sh"><div class="bx"><span data-i="lock" data-s="24"></span></div><div><h2>Code PIN</h2><p>Protéger l’accès à l’application</p></div></div>
+      <div class="srow"><div><b>Définir un code PIN</b><small>Demandé à chaque ouverture de l’application</small></div><label class="sw"><input type="checkbox" id="pinTg"><i></i></label></div>
+      <div class="btns" id="pinAct" hidden><button class="bt" id="bChg"><span data-i="pen" data-s="18"></span>Modifier le code</button><button class="bt" id="bLock"><span data-i="lock" data-s="18"></span>Verrouiller maintenant</button></div>
+      <p class="hint">Code à 4 chiffres, enregistré sur cet appareil. Sans PIN, l’application s’ouvre directement.</p>
+    </div>
+
+    <div class="card">
+      <div class="sh"><div class="bx"><span data-i="house" data-s="24"></span></div><div><h2>Logements</h2><p>Capacité et liste des logements de l’hôtel</p></div></div>
+      <label class="lbl" for="tot">Nombre total de logements dans l’hôtel</label>
+      <div class="row"><input class="in" type="number" min="1" id="tot"><button class="bt g" id="bTot">Enregistrer</button></div>
+      <div class="bar"><i id="bar"></i></div>
+      <div class="sm"><b id="cnt"></b> <span class="mu" id="rest"></span></div>
+      <div class="btns"><button class="bt g" id="bNew"><span data-i="plusc" data-s="18"></span>Définir un logement</button></div>
+      <div id="setList"></div>
+    </div>
+    <div class="card">
+      <div class="sh"><div class="bx"><span data-i="grid" data-s="24"></span></div><div><h2>Installer sur le téléphone</h2><p>Ajouter Mon Hotel à l’écran d’accueil</p></div></div>
+      <div class="btns"><button class="bt g" id="bInst" hidden>Installer l’application</button><button class="bt" id="bDiag">Vérifier l’installation</button></div>
+      <p class="hint" id="diag" style="line-height:1.8"></p>
+      <p class="hint">Android : ouvrez le site directement dans Chrome (pas dans une autre application), menu ⋮ puis « Installer l’application ». iPhone (Safari) : Partager puis « Sur l’écran d’accueil ».</p>
+    </div>
+
+    <div class="card">
+      <div class="sh"><div class="bx" style="background:#fee2e2;color:#e11d48"><span data-i="trash" data-s="24"></span></div><div><h2>Réinitialisation</h2><p>Effacer toutes les données de l’application</p></div></div>
+      <button class="red" id="bReset"><span data-i="trash"></span>Réinitialiser toutes les données</button>
+    </div>
+  </section>
+
+</main>
+
+<!-- Location -->
+<div class="mb" id="mR"><div class="md">
+  <div class="mh"><div class="bx"><span data-i="key" data-s="24"></span></div><div><h3>Enregistrer une Location</h3><p>Attribuer une place et définir le temps de séjour</p></div><button class="x" data-x="mR"><span data-i="x" data-s="26"></span></button></div>
+  <div class="mbd">
+    <div class="fg"><label class="lbl">Logement / Place libre *</label><select class="in" id="rRoom"></select></div>
+    <div class="fg"><label class="lbl">Nom complet du client *</label><input class="in" id="rName" placeholder="Ex: Jean-Marc Mbarga"></div>
+    <div class="fg"><label class="lbl">Téléphone / N° CNI *</label><input class="in" id="rTel" placeholder="Ex: +237 699 00 11 22"></div>
+    <div class="fg"><label class="lbl">Arrivée (date &amp; heure) *</label><input class="in" type="datetime-local" id="rArr"></div>
+    <div class="fg"><label class="lbl">Durée du séjour *</label><div class="row"><input class="in" type="number" min="1" value="1" id="rDur" style="width:110px;text-align:center;font-weight:700"><select class="in" id="rUnit"><option value="n">Nuit(s) (Départ 12h00)</option><option value="h">Heure(s)</option></select></div></div>
+    <div class="sum"><div class="sr"><span>Fin de séjour prévue :</span><b id="rEnd"></b></div><div class="sr tot"><span>Montant total à régler :</span><b id="rTot"></b></div></div>
+    <div class="mf"><button class="cancel" data-x="mR">Annuler</button><button class="go" id="rOk">Confirmer la location</button></div>
+  </div>
+</div></div>
+
+<!-- Prolongation -->
+<div class="mb" id="mE"><div class="md">
+  <div class="mh"><div class="bx"><span data-i="clock" data-s="24"></span></div><div><h3>Prolonger le séjour</h3><p>Ajouter du temps à la location en cours</p></div><button class="x" data-x="mE"><span data-i="x" data-s="26"></span></button></div>
+  <div class="mbd">
+    <div class="fg"><label class="lbl">Prolonger de</label><div class="row"><input class="in" type="number" min="1" value="1" id="eAmt" style="width:110px;text-align:center;font-weight:700"><select class="in" id="eUnit"><option value="h">Heure(s)</option><option value="n">Nuit(s)</option></select></div></div>
+    <div class="sum"><div class="sr"><span>Nouvelle fin de séjour :</span><b id="eEnd"></b></div><div class="sr tot"><span>Supplément à régler :</span><b id="eSup"></b></div></div>
+    <div class="mf"><button class="cancel" data-x="mE">Annuler</button><button class="go" id="eOk">Prolonger</button></div>
+  </div>
+</div></div>
+
+<!-- Signalement -->
+<div class="mb" id="mI"><div class="md">
+  <div class="mh r"><span data-i="alert" data-s="30"></span><h3>Nouveau Signalement</h3><button class="x" data-x="mI"><span data-i="x" data-s="26"></span></button></div>
+  <div class="mbd">
+    <div class="fg"><label class="lbl">Place / Logement concerné *</label><select class="in" id="iRoom"></select></div>
+    <div class="row fg"><div style="flex:1"><label class="lbl">Catégorie *</label><select class="in" id="iCat"></select></div><div style="flex:1"><label class="lbl">Urgence *</label><select class="in" id="iUrg"><option value="Basse">🔵 Basse</option><option value="Moyenne" selected>🟠 Moyenne</option><option value="Haute">🔴 Haute</option></select></div></div>
+    <div class="fg"><label class="lbl">Description du problème *</label><textarea class="in" id="iDesc" rows="3" placeholder="Ex: Climatiseur ne refroidit plus, télécommande manquante..."></textarea></div>
+    <label class="ck"><input type="checkbox" id="iChk"><span>Passer le logement en statut <b>Ménage / Maintenance</b> (si libre)</span></label>
+    <div class="mf"><button class="cancel" data-x="mI">Annuler</button><button class="go r" id="iOk">Enregistrer le signalement</button></div>
+  </div>
+</div></div>
+
+<!-- Définir un logement -->
+<div class="mb" id="mG"><div class="md">
+  <div class="mh"><div class="bx"><span data-i="house" data-s="24"></span></div><div><h3 id="gT">Définir un logement</h3><p>Nom, identifiant et tarifs de la place</p></div><button class="x" data-x="mG"><span data-i="x" data-s="26"></span></button></div>
+  <div class="mbd">
+    <div class="fg"><label class="lbl">Type de logement *</label><select class="in" id="gType"></select></div>
+    <div class="fg"><label class="lbl">Nom du logement *</label><input class="in" id="gName" placeholder="Ex: Suite Présidentielle Océan"></div>
+    <div class="fg"><label class="lbl">Identifiant *</label><div class="row"><input class="in" id="gId" placeholder="Ex: CH-103" style="font-family:'JetBrains Mono',monospace;font-weight:700;text-transform:uppercase"><button class="bt" id="gAuto" type="button">Auto</button></div><p class="hint">Généré automatiquement, vous pouvez le modifier à la main.</p></div>
+    <div class="row fg"><div style="flex:1"><label class="lbl">Tarif / nuit</label><input class="in" type="number" min="0" id="gNight"></div><div style="flex:1"><label class="lbl">Tarif / heure</label><input class="in" type="number" min="0" id="gHour"></div></div>
+    <div class="mf"><button class="cancel" data-x="mG">Annuler</button><button class="go" id="gOk">Enregistrer</button></div>
+  </div>
+</div></div>
+
+<!-- Code PIN -->
+<div class="mb" id="mP"><div class="md">
+  <div class="mh"><div class="bx"><span data-i="lock" data-s="24"></span></div><div><h3 id="pT">Code PIN</h3><p>4 chiffres</p></div><button class="x" data-x="mP"><span data-i="x" data-s="26"></span></button></div>
+  <div class="mbd">
+    <div class="fg" id="fO"><label class="lbl">Code actuel</label><input class="in" type="password" inputmode="numeric" maxlength="4" id="pO" autocomplete="off"></div>
+    <div id="fN"><div class="fg"><label class="lbl">Nouveau code (4 chiffres)</label><input class="in" type="password" inputmode="numeric" maxlength="4" id="pN" autocomplete="off"></div>
+    <div class="fg"><label class="lbl">Confirmer le code</label><input class="in" type="password" inputmode="numeric" maxlength="4" id="pN2" autocomplete="off"></div></div>
+    <div class="mf"><button class="cancel" data-x="mP">Annuler</button><button class="go" id="pOk">Enregistrer</button></div>
+  </div>
+</div></div>
+
+<!-- Confirmation -->
+<div class="mb" id="mC"><div class="md">
+  <div class="mh"><div class="bx"><span data-i="alert" data-s="24"></span></div><div><h3 id="cT"></h3></div><button class="x" data-x="mC"><span data-i="x" data-s="26"></span></button></div>
+  <div class="mbd"><p id="cP" style="margin-bottom:22px"></p><div class="mf"><button class="cancel" data-x="mC">Annuler</button><button class="go" id="cOk">Confirmer</button></div></div>
+</div></div>
+
+<div id="lock"><div class="logo"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#0f172a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 10.5 12 3.5l8.5 7V21h-17z"/><path d="M9 21v-8M15 21v-8M9 17h6"/></svg></div><h2>Mon Hotel</h2><p>Entrez votre code PIN</p><div id="dots"><i></i><i></i><i></i><i></i></div><div id="kpad"></div></div>
+<div id="toast"></div>
+
+<script src="app.js"></script>
+</body>
+</html>
